@@ -31,11 +31,37 @@ function saveStatus(){
  const message=feedback||(!storage?(dirty?'Could not save in this browser. Keep this tab open.':'This browser may not allow saving.'):(dirty?'Unsaved changes on this page.':fields.some(f=>valueFor(index,f).trim())?'Saved privately in this browser.':'Your reflections are private. Nothing is posted automatically.'));
  if($('status').textContent!==message)$('status').textContent=message;
 }
+// GoatCounter pixel: only fixed labels and approved campaign tags leave the page.
+// Keep third-party scripts out of the reader where private reflections are stored.
+function trackPlaybook(action){
+ try {
+  if(location.hostname!=='digitalcertificates-escp.github.io'||window.top!==window||
+     navigator.globalPrivacyControl||navigator.doNotTrack==='1'||navigator.webdriver)return;
+  const query=new URLSearchParams(location.search);
+  const params=new URLSearchParams({p:action||'/ai-for-business/',t:action||'AI for Business Learning Playbook',rnd:Math.random().toString(36).slice(2,10)});
+  if(action)params.set('e','true');
+  if(query.get('utm_campaign')==='christmas_2026'&&query.get('utm_source')==='email'){
+   params.set('q','?utm_source=email&utm_medium=newsletter&utm_campaign=christmas_2026');
+   params.set('r','Christmas 2026 email');
+  }
+  const pixel=new Image();
+  pixel.referrerPolicy='no-referrer';
+  pixel.src='https://lanaeee.goatcounter.com/count?'+params;
+ } catch { /* Analytics must never interrupt reading or saving. */ }
+}
+function readingSection(i){
+ const module=chapterNumbers[i]?.[0];
+ if(module)return 'module-'+module;
+ if(i===7)return 'module-1';
+ if(i===26)return 'module-4';
+ if(i===36)return 'capstone-view';
+ return null;
+}
 function saveCurrent(){
  const keys=pages[index].fields.map(f=>idFor(index,f)).filter(k=>own(drafts,k));
  if(!keys.length)return;
  const snapshot={...notes};for(const k of keys){if(drafts[k])snapshot[k]=drafts[k];else delete snapshot[k];}
- if(persist(snapshot)){notes=snapshot;for(const k of keys)delete drafts[k];feedback='Saved privately in this browser.';}
+ if(persist(snapshot)){if(keys.some(k=>snapshot[k]?.trim()))trackPlaybook('reflection-saved');notes=snapshot;for(const k of keys)delete drafts[k];feedback='Saved privately in this browser.';}
  else feedback='Could not save in this browser. Keep this tab open.';
  saveStatus();
 }
@@ -43,7 +69,10 @@ function place(el,rect){[el.style.left,el.style.top,el.style.width,el.style.heig
 function removeTurn(){if(turn){const old=turn;turn=null;old.nextElementSibling?.classList.contains('page-turn-shadow')&&old.nextElementSibling.remove();old.remove();}}
 function go(i){
  if(!valid(i)||i===index)return;
- const previous=pages[index],dir=Math.sign(i-index),previousWasCapstone=isCapstone();removeTurn();index=i;
+ const previous=pages[index],dir=Math.sign(i-index),previousWasCapstone=isCapstone();removeTurn();
+ const section=readingSection(i);
+ if(section&&section!==readingSection(index))trackPlaybook(section);
+ index=i;
  feedback='';render();persist();saveStatus();$('viewport').scrollLeft=0;
  if(previousWasCapstone||isCapstone()||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const layer=document.createElement('div'),front=document.createElement('div'),back=document.createElement('div'),print=document.createElement('img'),shadow=document.createElement('div');
@@ -133,7 +162,9 @@ function render(){
  const artboard=document.createElement('div');artboard.className='page-art';artboard.append(img,accessible);page.replaceChildren(artboard);
  for(const link of entry.external){
   const a=document.createElement('a');a.className='external-link';a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
-  a.setAttribute('aria-label',link.label+' (opens in a new tab)');a.title=link.label;place(a,link.rect);artboard.append(a);
+  a.setAttribute('aria-label',link.label+' (opens in a new tab)');a.title=link.label;
+  if(link.label==='Discover ESCP online certificates')a.addEventListener('click',()=>trackPlaybook('certificate-discovery'));
+  place(a,link.rect);artboard.append(a);
  }
  entry.jumps.forEach(o=>{const a=document.createElement('a');a.className='jump';a.href='#page-'+o.page;a.textContent='Go to '+o.label;place(a,o.rect);
  a.addEventListener('click',e=>{e.preventDefault();openChapter(o.page-1);});artboard.append(a);});
@@ -183,7 +214,7 @@ function goFromFooter(i){
  $('chapterLabel').focus({preventScroll:true});$('chapterLabel').scrollIntoView({block:'start'});
 }
 $('prev').addEventListener('click',()=>goFromFooter(index-1));$('next').addEventListener('click',()=>goFromFooter(index+1));
-$('bookmark').addEventListener('click',()=>{bookmark=bookmark===index?null:index;controls();persist();saveStatus();});
+$('bookmark').addEventListener('click',()=>{bookmark=bookmark===index?null:index;controls();if(persist()&&bookmark!==null)trackPlaybook("bookmark-added");saveStatus();});
 $('resume').addEventListener('click',()=>{if(bookmark!==null)go(bookmark);});
 $('zoom').addEventListener('click',()=>{$('page').classList.add('zoom');$('viewport').classList.add('is-zoom');$('zoom').disabled=true;$('zoom').title='Page enlarged';});
 const isEditor=e=>e&&e.closest&&e.closest('input,textarea,select,button,a,[contenteditable="true"]');
@@ -296,9 +327,12 @@ $('downloadPdf').addEventListener('click',()=>{
  if(!entries.length){feedback='Save a reflection first, then download your PDF.';saveStatus();return;}
  try{
   const url=URL.createObjectURL(createLearningPDF(entries)),link=document.createElement('a');
-  link.href=url;link.download='AI-for-Business-My-Saved-Learning.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);
+  link.href=url;link.download='AI-for-Business-My-Saved-Learning.pdf';document.body.append(link);link.click();trackPlaybook('pdf-export');link.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);
   feedback=Object.keys(drafts).length?'PDF downloaded. Unsaved changes were not included.':'PDF downloaded with saved answers and matching chapter takeaways.';saveStatus();
  }catch{feedback='Could not create the PDF. Your saved answers are unchanged.';saveStatus();}
 });
 
 render();persist();saveStatus();
+
+trackPlaybook();
+if(readingSection(index))trackPlaybook(readingSection(index));
