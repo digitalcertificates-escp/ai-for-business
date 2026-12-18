@@ -165,6 +165,15 @@ function render(){
   if(link.label==='Discover ESCP online certificates')a.addEventListener('click',()=>trackPlaybook('certificate-discovery'));
   place(a,link.rect);artboard.append(a);
  }
+ if(index===pages.length-1){
+  const card=node('section','playbook-feedback'),heading=node('h3','','What do you think about this Learning Playbook?'),message=node('p','');
+  heading.id='playbook-feedback-title';card.setAttribute('aria-labelledby',heading.id);
+  const email=node('a','','Email Lan-Anh PHAM VU');
+  email.href='mailto:lphamvu@escp.eu?subject=AI%20for%20Business%20Learning%20Playbook%20feedback';
+  message.append('I’d love to hear what worked well and what we could improve.');
+  card.append(heading,message,email);page.append(card);
+ }
+
  entry.jumps.forEach(o=>{const a=document.createElement('a');a.className='jump';a.href='#page-'+o.page;a.textContent='Go to '+o.label;place(a,o.rect);
  a.addEventListener('click',e=>{e.preventDefault();openChapter(o.page-1);});artboard.append(a);});
  announcePage();
