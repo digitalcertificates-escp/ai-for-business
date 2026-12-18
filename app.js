@@ -160,6 +160,7 @@ function render(){
  accessible.className='sr-only';accessible.textContent=entry.text;
  page.setAttribute('aria-label','Page '+(index+1)+': '+entry.title);
  const artboard=document.createElement('div');artboard.className='page-art';artboard.append(img,accessible);page.replaceChildren(artboard);
+ if(index===1){const feedback=document.createElement('div');feedback.className='feedback-overlay';feedback.innerHTML='<span><strong>What do you think about the playbook?</strong> Let us know how we can improve.</span><a href="mailto:lphamvu@escp.eu?subject=Feedback%20on%20the%20AI%20for%20Business%20playbook">Share feedback</a>';artboard.append(feedback);}
  for(const link of entry.external){
   const a=document.createElement('a');a.className='external-link';a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
   a.setAttribute('aria-label',link.label+' (opens in a new tab)');a.title=link.label;
