@@ -80,7 +80,7 @@ function go(i){
  front.className='flip-face flip-front';back.className='flip-face flip-back';shadow.className='page-turn-shadow';
  front.style.setProperty('--fold-angle',dir>0?'to right':'to left');
  back.style.setProperty('--fold-angle',dir>0?'to right':'to left');
- print.alt='';print.src=previous.img;front.append(print);layer.append(front,back);
+ print.alt='';print.src=previous.img;print.style.objectFit='cover';print.style.objectPosition='top';front.append(print);layer.append(front,back);
  $('page').querySelector('.page-art').append(layer,shadow);turn=layer;
  layer.style.transformOrigin=dir>0?'left center':'right center';
  shadow.style.transformOrigin=layer.style.transformOrigin;
@@ -132,34 +132,33 @@ function bindAnswer(input,f){
   saveStatus();
  });
 }
-function renderResponsiveCapstone(page,entry){
- const board=node('div','page-art'),img=node('img','art'),text=node('p','sr-only',entry.text),body=node('div','capstone-body reflection-forms');
- img.src=entry.img;img.alt='';
- body.append(node('h3','','Your reflections'),node('p','capstone-intro',entry.summary));
+const reflectionCrop={"3": 73.673, "4": 65.782, "5": 73.673, "6": 65.782, "7": 41.201, "8": 73.883, "9": 65.782, "10": 69.413, "11": 65.782, "12": 65.782, "13": 65.782, "14": 72.765, "15": 78.422, "16": 67.737, "17": 65.782, "18": 69.693, "19": 76.117, "20": 66.899, "21": 78.073, "22": 81.774, "23": 76.536, "24": 76.047, "25": 71.369, "26": 62.709, "27": 65.782, "28": 65.782, "29": 65.782, "30": 65.782, "31": 65.782, "32": 72.556, "33": 69.763, "34": 82.751, "35": 80.307, "36": 41.201};
+function reflectionCards(entry){
+ const section=node('section','reflection-cards');
+ section.setAttribute('aria-label','My reflection');
  for(const f of entry.fields){
-  const id=idFor(index,f),card=node('div','capstone-card'),label=node('label','capstone-label',f.caption),question=node('p','capstone-question',f.label),answer=node('textarea','capstone-answer'),hint=node('p','capstone-note');
+  const id=idFor(index,f),card=node('div','clean-reflection'),label=node('label','',f.label),answer=node('textarea'),help=node('small','','Your answers stay in this browser. Select Save reflection to include them in your personal PDF.');
+  card.append(node('h3','',f.caption||'My reflection'));
   answer.id='answer-'+id;label.htmlFor=answer.id;
-  question.id='question-'+id;hint.id='reflection-note-'+id;
-  hint.append('No word limit. Select ',node('strong','','Save reflection'),' to download your answer as a PDF later.');
-  answer.setAttribute('aria-describedby',question.id+' '+hint.id);
-  bindAnswer(answer,f);card.append(label,question,answer,hint);body.append(card);
+  help.id='reflection-note-'+id;answer.setAttribute('aria-describedby',help.id);
+  bindAnswer(answer,f);card.append(label,answer,help);section.append(card);
  }
- board.append(img,text,body);page.replaceChildren(board);
+ return section;
 }
 function announcePage(){
  $('announce').textContent='Page '+(index+1)+' of '+pages.length+': '+titleFor(index);controls();
 }
 function render(){
- const capstone=isCapstone(),frame=$('page');
- frame.classList.toggle('responsive-capstone',capstone);
- if(capstone){
-  frame.setAttribute('aria-label','Page '+(index+1)+': '+pages[index].title);
-  renderResponsiveCapstone(frame,pages[index]);announcePage();return;
- }
  const entry=pages[index],page=$('page'),img=document.createElement('img'),accessible=document.createElement('p');img.className='art';img.src=entry.img;img.width=1191;img.height=1685;img.alt='';
+ const crop=reflectionCrop[index];
+ page.classList.toggle('responsive-capstone',isCapstone());
  accessible.className='sr-only';accessible.textContent=entry.text;
  page.setAttribute('aria-label','Page '+(index+1)+': '+entry.title);
- const artboard=document.createElement('div');artboard.className='page-art';artboard.append(img,accessible);page.replaceChildren(artboard);
+ const artboard=document.createElement('div');artboard.className='page-art';
+ if(crop){
+  const clip=node('div','reflection-artwork');clip.style.aspectRatio='1191 / '+(1685*crop/100);
+  clip.append(img);artboard.append(clip,accessible);page.replaceChildren(artboard,reflectionCards(entry));
+ }else{artboard.append(img,accessible);page.replaceChildren(artboard);}
  for(const link of entry.external){
   const a=document.createElement('a');a.className='external-link';a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
   a.setAttribute('aria-label',link.label+' (opens in a new tab)');a.title=link.label;
@@ -168,21 +167,6 @@ function render(){
  }
  entry.jumps.forEach(o=>{const a=document.createElement('a');a.className='jump';a.href='#page-'+o.page;a.textContent='Go to '+o.label;place(a,o.rect);
  a.addEventListener('click',e=>{e.preventDefault();openChapter(o.page-1);});artboard.append(a);});
- for(const f of entry.fields){
-  const id=(index+1)+'-'+f.key,input=document.createElement(f.multi?'textarea':'input');if(!f.multi)input.type='text';input.className='entry';input.setAttribute('aria-label',f.label);
-  const rect=[...f.rect];
-  if(f.multi){
-   const hint=document.createElement('p'),save=document.createElement('strong');
-   hint.id='reflection-note-'+id;hint.className='reflection-note';save.textContent='Save reflection';
-   input.setAttribute('aria-describedby',hint.id);
-   if(f===entry.fields[0]){
-    hint.classList.add('reflection-note-main');
-    hint.append('No word limit. Select ',save,' to download your answer as a PDF later.');
-    page.append(hint);
-   }else{input.removeAttribute('aria-describedby');}
-  }
-  place(input,rect);bindAnswer(input,f);artboard.append(input);
- }
  announcePage();
 }
 function openChapter(i){
