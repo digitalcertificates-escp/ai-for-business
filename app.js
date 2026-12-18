@@ -69,21 +69,30 @@ function place(el,rect){[el.style.left,el.style.top,el.style.width,el.style.heig
 function removeTurn(){if(turn){const old=turn;turn=null;old.nextElementSibling?.classList.contains('page-turn-shadow')&&old.nextElementSibling.remove();old.remove();}}
 function go(i){
  if(!valid(i)||i===index)return;
- const previous=pages[index],dir=Math.sign(i-index),previousWasCapstone=isCapstone();removeTurn();
+ const previous=pages[index],dir=Math.sign(i-index),previousWasCapstone=isCapstone();
+ const previousPage=$('page').cloneNode(true);
+ removeTurn();
  const section=readingSection(i);
  if(section&&section!==readingSection(index))trackPlaybook(section);
  index=i;
  feedback='';render();persist();saveStatus();$('viewport').scrollLeft=0;
  if(previousWasCapstone||isCapstone()||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const layer=document.createElement('div'),front=document.createElement('div'),back=document.createElement('div'),print=document.createElement('img'),shadow=document.createElement('div');
- layer.className='turn-layer';layer.setAttribute('aria-hidden','true');
+ const viewport=$('viewport'),currentPage=$('page');
+ viewport.style.position='relative';
+ const layer=document.createElement('div'),front=document.createElement('div'),back=document.createElement('div'),shadow=document.createElement('div');
+ layer.className='turn-layer full-page-turn';layer.setAttribute('aria-hidden','true');
  front.className='flip-face flip-front';back.className='flip-face flip-back';shadow.className='page-turn-shadow';
- front.style.setProperty('--fold-angle',dir>0?'to right':'to left');
- back.style.setProperty('--fold-angle',dir>0?'to right':'to left');
- print.alt='';print.src=previous.img;print.style.objectFit='cover';print.style.objectPosition='top';front.append(print);layer.append(front,back);
- $('page').querySelector('.page-art').append(layer,shadow);turn=layer;
- layer.style.transformOrigin=dir>0?'left center':'right center';
- shadow.style.transformOrigin=layer.style.transformOrigin;
+ const snapshot=previousPage;
+ snapshot.removeAttribute('id');snapshot.className='page page-snapshot';snapshot.setAttribute('aria-hidden','true');
+ snapshot.style.cssText='width:100%;margin:0;box-shadow:none;pointer-events:none;';
+ front.append(snapshot);layer.append(front,back);
+ const left=currentPage.offsetLeft,top=currentPage.offsetTop,width=currentPage.offsetWidth,height=currentPage.offsetHeight;
+ Object.assign(layer.style,{position:'absolute',left:left+'px',top:top+'px',width:width+'px',height:height+'px',zIndex:'20',pointerEvents:'none',transformStyle:'preserve-3d',backfaceVisibility:'hidden',overflow:'visible',transformOrigin:dir>0?'left center':'right center'});
+ Object.assign(front.style,{position:'absolute',inset:'0',overflow:'hidden',backfaceVisibility:'hidden'});
+ Object.assign(back.style,{position:'absolute',inset:'0',backfaceVisibility:'hidden',transform:'rotateY(180deg)',background:'linear-gradient(90deg,#d2cadf,#fffaf5 55%,#e0d7e8)'});
+ shadow.className='page-turn-shadow full-page-shadow';
+ Object.assign(shadow.style,{position:'absolute',left:left+'px',top:top+'px',width:width+'px',height:height+'px',zIndex:'19',pointerEvents:'none',transformOrigin:layer.style.transformOrigin});
+ viewport.append(layer,shadow);turn=layer;
  if(typeof layer.animate!=='function'){removeTurn();return;}
  const duration=690,easing='cubic-bezier(.27,.12,.28,1)';
  const anim=layer.animate([
@@ -92,11 +101,7 @@ function go(i){
   {transform:'perspective(2100px) rotateY('+(-97*dir)+'deg) scaleX(.95)',opacity:1,offset:.83},
   {transform:'perspective(2100px) rotateY('+(-126*dir)+'deg) scaleX(.93)',opacity:0}
  ],{duration,easing,fill:'forwards'});
- shadow.animate([
-   {transform:'scaleX(.04)',opacity:0},
-   {transform:'scaleX(.85)',opacity:.18,offset:.46},
-   {transform:'scaleX(1)',opacity:0}
- ],{duration,easing,fill:'forwards'});
+ shadow.animate([{transform:'scaleX(.04)',opacity:0},{transform:'scaleX(.85)',opacity:.18,offset:.46},{transform:'scaleX(1)',opacity:0}],{duration,easing,fill:'forwards'});
  anim.onfinish=()=>{if(turn===layer)removeTurn();};anim.oncancel=anim.onfinish;
 }
 function isCapstone(){return Boolean(pages[index].special&&compactSidebar.matches);}
