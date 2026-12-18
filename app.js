@@ -166,11 +166,11 @@ function render(){
   place(a,link.rect);artboard.append(a);
  }
  if(index===pages.length-1){
-  const card=node('section','playbook-feedback'),heading=node('h3','','What do you think about this Learning Playbook?'),message=node('p','');
+  const card=node('section','playbook-feedback'),heading=node('h3','','Lan-Anh PHAM VU'),message=node('p','');
   heading.id='playbook-feedback-title';card.setAttribute('aria-labelledby',heading.id);
-  const email=node('a','','Email Lan-Anh PHAM VU');
+  const email=node('a','','lphamvu@escp.eu');
   email.href='mailto:lphamvu@escp.eu?subject=AI%20for%20Business%20Learning%20Playbook%20feedback';
-  message.append('I’d love to hear what worked well and what we could improve.');
+  message.append('Digital Learning and EdTech Officer');
   card.append(heading,message,email);page.append(card);
  }
 
